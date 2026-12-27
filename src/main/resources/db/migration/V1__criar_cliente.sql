@@ -1,0 +1,6 @@
+CREATE TABLE cliente (
+    id UUID PRIMARY KEY,
+    nome VARCHAR(150) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    celular VARCHAR(30) NOT NULL
+);
