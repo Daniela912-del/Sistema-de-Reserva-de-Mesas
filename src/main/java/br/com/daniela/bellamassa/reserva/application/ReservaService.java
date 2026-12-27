@@ -7,6 +7,7 @@ import br.com.daniela.bellamassa.reserva.infrastructure.persistence.entity.Clien
 import br.com.daniela.bellamassa.reserva.infrastructure.persistence.entity.ReservaEntity;
 import br.com.daniela.bellamassa.reserva.infrastructure.persistence.repository.ClienteRepository;
 import br.com.daniela.bellamassa.reserva.infrastructure.persistence.repository.ReservaRepository;
+import br.com.daniela.bellamassa.reserva.presentation.dto.FuncionarioReservaResponse;
 import br.com.daniela.bellamassa.reserva.presentation.dto.ReservaRequest;
 import br.com.daniela.bellamassa.reserva.presentation.dto.ReservaResponse;
 import org.springframework.http.HttpStatus;
@@ -17,7 +18,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -65,8 +68,13 @@ public class ReservaService {
             throw erro("O horário escolhido está fora do funcionamento da casa.");
         }
         String horarioFormatado = FORMATO_HORARIO.format(reserva.getHorario());
-        if (reserva.getHorario().getSecond() != 0 || reserva.getHorario().getNano() != 0
-                || !horarios(reserva.getData()).contains(horarioFormatado)) {
+        if (reserva.getHorario().getSecond() != 0 || reserva.getHorario().getNano() != 0) {
+            throw erro("Escolha um dos horários disponíveis para a data.");
+        }
+        if (reservaRepository.existsByDataAndHorario(reserva.getData(), reserva.getHorario())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esse horário já foi reservado. Escolha outro horário.");
+        }
+        if (!horarios(reserva.getData()).contains(horarioFormatado)) {
             throw erro("Escolha um dos horários disponíveis para a data.");
         }
 
@@ -87,11 +95,17 @@ public class ReservaService {
         LocalTime fechamento = HorarioFuncionamento.fechamento(data.getDayOfWeek());
         LocalDate hoje = LocalDate.now();
         LocalTime agora = LocalTime.now();
+        Set<LocalTime> horariosReservados = new HashSet<>(reservaRepository.findHorariosReservados(data));
         return Stream.iterate(abertura, horario -> horario.plusMinutes(30))
                 .takeWhile(horario -> horario.isBefore(fechamento))
                 .filter(horario -> !data.equals(hoje) || horario.isAfter(agora))
+                .filter(horario -> !horariosReservados.contains(horario))
                 .map(FORMATO_HORARIO::format)
                 .toList();
+    }
+
+    public List<FuncionarioReservaResponse> reservasDaData(LocalDate data) {
+        return reservaRepository.findReservasParaFuncionarioPorData(data);
     }
 
     private void validarTexto(String valor, int tamanhoMaximo, String mensagem) {

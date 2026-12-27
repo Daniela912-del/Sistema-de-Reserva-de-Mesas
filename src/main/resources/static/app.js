@@ -5,6 +5,16 @@ const timeSelect = document.querySelector('#horario');
 const reservationForm = document.querySelector('#reservation-form');
 const formMessage = document.querySelector('#form-message');
 const submitButton = document.querySelector('#submit-button');
+const apiBaseUrl = document.querySelector('meta[name="api-base-url"]')?.content.trim().replace(/\/+$/, '') ?? '';
+const apiUrl = (path) => `${apiBaseUrl}${path}`;
+
+async function lerRespostaJson(response) {
+    try {
+        return await response.json();
+    } catch {
+        throw new Error('A API não retornou dados válidos. Confira a URL da API e se o backend está no ar.');
+    }
+}
 
 const today = new Date();
 const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
@@ -37,8 +47,8 @@ async function carregarHorarios() {
     }
 
     try {
-        const response = await fetch(`/api/reservas/horarios?data=${encodeURIComponent(dateInput.value)}`);
-        const horarios = await response.json();
+        const response = await fetch(apiUrl(`/api/reservas/horarios?data=${encodeURIComponent(dateInput.value)}`));
+        const horarios = await lerRespostaJson(response);
         if (!response.ok) {
             throw new Error(horarios.detail || 'Não foi possível consultar os horários.');
         }
@@ -67,16 +77,16 @@ reservationForm.addEventListener('submit', async (event) => {
     formMessage.className = 'form-message';
 
     try {
-        const response = await fetch('/api/reservas', {
+        const response = await fetch(apiUrl('/api/reservas'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(dados),
         });
-        const resultado = await response.json();
+        const resultado = await lerRespostaJson(response);
         if (!response.ok) {
             throw new Error(resultado.detail || 'Não foi possível enviar seu pedido. Confira os dados e tente novamente.');
         }
-        formMessage.textContent = `Pedido recebido para ${resultado.data} às ${resultado.horario.slice(0, 5)}. A equipe Bella Massa entrará em contato para confirmar.`;
+        formMessage.textContent = `Reserva registrada para ${resultado.data} às ${resultado.horario.slice(0, 5)}. A equipe Bella Massa entrará em contato para confirmar os detalhes.`;
         formMessage.classList.add('is-success');
         reservationForm.reset();
         dateInput.min = localToday;
@@ -87,6 +97,6 @@ reservationForm.addEventListener('submit', async (event) => {
         formMessage.classList.add('is-error');
     } finally {
         submitButton.disabled = false;
-        submitButton.innerHTML = 'Pedir minha reserva <span aria-hidden="true">↗</span>';
+        submitButton.innerHTML = 'Reservar minha mesa <span aria-hidden="true">↗</span>';
     }
 });
