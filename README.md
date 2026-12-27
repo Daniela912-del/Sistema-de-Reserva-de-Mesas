@@ -1,73 +1,82 @@
+# Bella Massa
 
-# 🍽️ Sistema de Reserva de Mesas
+Site institucional responsivo da Bella Massa, com identidade visual editorial e formulário conectado à API de reservas. O pedido é validado no servidor e gravado no PostgreSQL; a confirmação final fica a cargo da equipe do restaurante.
 
-Sistema desenvolvido em Java para simular o gerenciamento de reservas de mesas em restaurantes através de uma interface gráfica construída com Swing.
+## Funcionalidades
 
-## ✨ Funcionalidades
+- Página institucional com navegação por seções, apresentação da casa, sabores e horários.
+- Formulário de reserva adaptado para celular e desktop.
+- Consulta de horários por data usando as regras de funcionamento do domínio.
+- Validação de nome, e-mail, celular, data e horário antes da gravação.
+- Persistência transacional de cliente e reserva, com identificadores UUID.
+- Interface de erro e confirmação sem expor e-mail ou telefone na resposta da API.
+- Endpoint simples de status da aplicação em `GET /api/status`.
 
-- Realizar reservas
-- Cancelar reservas
-- Selecionar quantidade de pessoas
-- Escolher tipo de mesa
-- Escolher data da reserva
-- Escolher horário da reserva
-- Verificar disponibilidade da mesa
-- Interface gráfica intuitiva
+## Tecnologias
 
-## 🛠️ Tecnologias Utilizadas
+- Java 25 e Spring Boot 4
+- Spring MVC, Spring Data JPA e Flyway
+- PostgreSQL
+- HTML, CSS e JavaScript sem framework no cliente
+- H2 para testes de integração
 
-- Java 27
-- Swing
-- Git
-- GitHub
+## Requisitos
 
-## 🏗️ Conceitos Aplicados
+- JDK 25
+- PostgreSQL acessível pela aplicação
 
-- Programação Orientada a Objetos (POO)
-- Interfaces
-- Encapsulamento
-- Classes e Objetos
-- Eventos
-- Java Swing
-- Organização de Código
+As migrations Flyway criam as tabelas. O Hibernate apenas valida o schema (`ddl-auto=validate`); não altera tabelas automaticamente.
 
-## 📂 Estrutura do Projeto
+## Configuração local
 
-```text
-src/
-├── Main.java
-├── TelaPrincipal.java
-├── Mesa.java
-└── Reservavel.java
+Configure as variáveis no terminal, sem salvar senhas no repositório. Exemplo no PowerShell:
+
+```powershell
+$env:DB_URL = "jdbc:postgresql://localhost:5432/bellamassa"
+$env:DB_USERNAME = "bellamassa_app"
+$env:DB_PASSWORD = "defina-uma-senha-local-forte"
+.\gradlew.bat bootRun
 ```
 
-## ▶️ Como Executar
+Abra `http://localhost:8080`. `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` são obrigatórias; a aplicação não define usuário ou senha padrão. Para uso fora da máquina local, use TLS no PostgreSQL (por exemplo, `sslmode=require`), uma conta da aplicação com privilégio mínimo e um gerenciador de segredos. Não envie credenciais por chat nem as inclua em commits.
 
-1. Clone o repositório:
+## API de reservas
 
-```bash
-git clone https://github.com/Daniela912-del/seu-repositorio.git
+Consultar os horários válidos para uma data:
+
+```http
+GET /api/reservas/horarios?data=AAAA-MM-DD
 ```
 
-2. Abra o projeto em uma IDE Java.
+Enviar um pedido de reserva:
 
-3. Execute a classe:
+```http
+POST /api/reservas
+Content-Type: application/json
 
-```java
-Main.java
+{
+  "nome": "Ana Souza",
+  "email": "ana@example.com",
+  "celular": "11999999999",
+  "data": "AAAA-MM-DD",
+  "horario": "19:00"
+}
 ```
 
-## 🔮 Melhorias Futuras
+Um pedido válido retorna `201 Created` com o identificador e os dados da reserva. Horários devem respeitar a regra de abertura às 18h e fechamento às 23h (23h30 às sextas e sábados); datas passadas ou horários fora do funcionamento retornam `400 Bad Request`. A API pública não oferece listagem de reservas ou de dados de clientes.
 
-- Persistência em banco de dados
-- Cadastro de clientes
-- Histórico de reservas
-- Integração com Spring Boot
-- API REST
+## Testes
 
-## 👩‍💻 Autora
+```powershell
+.\gradlew.bat test
+```
 
-**Daniela Menezes Guimarães**
+Os testes de integração usam H2 e cobrem a consulta de horários, a gravação de uma reserva e a rejeição de horários inválidos.
 
-GitHub:
-- https://github.com/Daniela912-del
+## Privacidade e configuração de produção
+
+Os dados de contato são necessários para administrar os pedidos de reserva. Restrinja o acesso operacional ao banco, mantenha credenciais fora do código-fonte e configure política de retenção, backups protegidos e HTTPS no ambiente de produção. As imagens ilustrativas do site são carregadas do Unsplash; substitua-as por imagens autorizadas da marca antes da publicação comercial.
+
+## Contribuidora
+
+- [Daniela912-del](https://github.com/Daniela912-del)
